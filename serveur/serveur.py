@@ -54,13 +54,24 @@ def commande_ajout(nom, emplacement):
         envoyer("ERREUR;base")
 
 
-# NOUVEAU : mise à jour de l'emplacement d'un capteur
 def commande_maj(num, emplacement):
     try:
         cur.execute("UPDATE capteurs SET emplacement = %s "
                     "WHERE num_Capteur = %s", (emplacement, num))
         if cur.rowcount > 0:
             envoyer("OK;maj")
+        else:
+            envoyer("ERREUR;introuvable")
+    except mysql.connector.Error:
+        envoyer("ERREUR;base")
+
+
+# NOUVEAU : suppression d'un capteur
+def commande_suppr(num):
+    try:
+        cur.execute("DELETE FROM capteurs WHERE num_Capteur = %s", (num,))
+        if cur.rowcount > 0:
+            envoyer("OK;suppr")
         else:
             envoyer("ERREUR;introuvable")
     except mysql.connector.Error:
@@ -103,7 +114,6 @@ try:
                 envoyer("ERREUR;droits insuffisants")
             else:
                 commande_ajout(champs[2], champs[3])
-        # NOUVEAU : MAJ;capteurs;numero;nouvel emplacement
         elif (len(champs) == 4 and champs[0] == "MAJ"
               and champs[1].lower() == "capteurs"):
             if not identifie:
@@ -112,6 +122,15 @@ try:
                 envoyer("ERREUR;droits insuffisants")
             else:
                 commande_maj(champs[2], champs[3])
+        # NOUVEAU : SUPPR;capteurs;numero
+        elif (len(champs) == 3 and champs[0] == "SUPPR"
+              and champs[1].lower() == "capteurs"):
+            if not identifie:
+                envoyer("ERREUR;non identifie")
+            elif droit != "admin":
+                envoyer("ERREUR;droits insuffisants")
+            else:
+                commande_suppr(champs[2])
         else:
             envoyer("ERREUR;commande inconnue")
 except KeyboardInterrupt:
