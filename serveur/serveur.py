@@ -23,16 +23,8 @@ def envoyer(texte):
 
 
 def lire_ligne():
-    tampon = b""
-    while True:
-        c = ser.read(1)
-        if not c:
-            continue
-        if c in (b"\r", b"\n"):
-            if tampon:
-                return tampon.decode(errors="replace").strip()
-            continue
-        tampon += c
+    brut = ser.read_until(b"\r")
+    return brut.decode(errors="replace").strip()
 
 
 def verifier_identite(nom, mdp):
@@ -58,6 +50,10 @@ identifie = False
 try:
     while True:
         message = lire_ligne()
+
+        if not message:
+            continue
+
         print("Reçu    :", message)
         champs = message.split(";")
 
