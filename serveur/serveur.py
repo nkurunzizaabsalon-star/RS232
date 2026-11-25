@@ -45,7 +45,18 @@ def commande_lire(table):
     envoyer("FIN")
 
 
+# NOUVEAU : ajout d'un capteur dans la table capteurs
+def commande_ajout(nom, emplacement):
+    try:
+        cur.execute("INSERT INTO capteurs (nom_Capteur, emplacement) "
+                    "VALUES (%s, %s)", (nom, emplacement))
+        envoyer("OK;ajout")
+    except mysql.connector.Error:
+        envoyer("ERREUR;base")
+
+
 identifie = False
+droit = ""          # NOUVEAU : le droit de l'utilisateur (autor_User)
 
 try:
     while True:
@@ -61,15 +72,26 @@ try:
             autorisation = verifier_identite(champs[1], champs[2])
             if autorisation:
                 identifie = True
+                droit = autorisation
                 envoyer("OK;" + autorisation)
             else:
                 identifie = False
+                droit = ""
                 envoyer("ERREUR;identification")
         elif len(champs) == 2 and champs[0] == "LIRE":
             if identifie:
                 commande_lire(champs[1].lower())
             else:
                 envoyer("ERREUR;non identifie")
+        # NOUVEAU : AJOUT;capteurs;nom;emplacement
+        elif (len(champs) == 4 and champs[0] == "AJOUT"
+              and champs[1].lower() == "capteurs"):
+            if not identifie:
+                envoyer("ERREUR;non identifie")
+            elif droit != "admin":
+                envoyer("ERREUR;droits insuffisants")
+            else:
+                commande_ajout(champs[2], champs[3])
         else:
             envoyer("ERREUR;commande inconnue")
 except KeyboardInterrupt:
